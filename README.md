@@ -31,13 +31,16 @@ Ubuntu 22.04、ROS 2 Humble，RMW 使用 `rmw_fastrtps_cpp`。
 sudo apt install ros-humble-ros-base ros-humble-rmw-fastrtps-cpp \
   build-essential cmake python3-colcon-common-extensions python3-rosdep
 mkdir -p ~/m7w_ws/src && cd ~/m7w_ws/src
-git clone https://github.com/Zotorq-Robotics/zotorq_ros2.git
+git clone --recurse-submodules https://github.com/Zotorq-Robotics/zotorq_ros2.git
 cd ~/m7w_ws
 source /opt/ros/humble/setup.bash
 rosdep install --from-paths src --ignore-src -r -y   # 首次使用 rosdep 须先 sudo rosdep init && rosdep update
 colcon build --packages-up-to zotorq_sdk
 source install/setup.bash
 ```
+
+生成器 `zotorq_enum_generate` 以 git 子模块引入，克隆时须带 `--recurse-submodules`；GitHub 的 “Download ZIP” 不含子模块内容。
+已经克隆的仓库在每次 `git pull` 之后执行 `git submodule update --init`。
 
 ## 示例程序
 

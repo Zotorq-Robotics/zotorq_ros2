@@ -69,18 +69,21 @@
 
 ## 3. 获取与编译接口包
 
-接口包 `zotorq_msgs`、`zotorq_api` 与构建所需的 `zotorq_enum_generate` 均在仓库 `zotorq_ros2` 中。
+接口包 `zotorq_msgs`、`zotorq_api` 与构建所需的 `zotorq_enum_generate` 均由仓库 `zotorq_ros2` 提供。
 
 ```bash
 sudo apt install ros-humble-ros-base ros-humble-rmw-fastrtps-cpp \
   build-essential cmake python3-colcon-common-extensions python3-rosdep
 mkdir -p ~/m7w_ws/src && cd ~/m7w_ws/src
-git clone https://github.com/Zotorq-Robotics/zotorq_ros2.git
+git clone --recurse-submodules https://github.com/Zotorq-Robotics/zotorq_ros2.git
 cd ~/m7w_ws
 source /opt/ros/humble/setup.bash
 rosdep install --from-paths src --ignore-src -r -y   # 首次使用 rosdep 须先 sudo rosdep init && rosdep update
 colcon build --packages-up-to zotorq_api
 ```
+
+生成器 `zotorq_enum_generate` 以 git 子模块引入，克隆时须带 `--recurse-submodules`；GitHub 的 “Download ZIP” 不含子模块内容。
+已经克隆的仓库在每次 `git pull` 之后执行 `git submodule update --init`。
 
 每个新终端执行下列命令，域号按随设备交付的连接配置填写：
 

@@ -1,0 +1,3 @@
+[submodule "zotorq_enum_generate"]
+	path = zotorq_enum_generate
+	url = ../zotorq_enum_generate.git
