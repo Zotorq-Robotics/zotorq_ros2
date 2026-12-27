@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""监视 M7W 机载感知示例话题：前后雷达点云、前后相机彩色流与相机点云。
+"""监视 M7W 机载感知示例话题：前后雷达点云、前后相机彩色压缩流与相机点云。
 
 话题与类型：
-  /<side>_lidar/points            sensor_msgs/PointCloud2
-  /<side>_camera/color/image_raw  sensor_msgs/Image
-  /<side>_camera/depth/points     sensor_msgs/PointCloud2
+  /<side>_lidar/points                       sensor_msgs/PointCloud2
+  /<side>_camera/color/image_raw/compressed  sensor_msgs/CompressedImage
+  /<side>_camera/depth/points                sensor_msgs/PointCloud2
 
 数据新旧按本机收到数据的时刻（单调时钟）判断，不比较消息时间戳与本机时间：两台机器的
 时钟不一定同步。消息时间戳是机器人上的采样时刻，用于对齐同一台机器人的多路数据。
@@ -19,7 +19,7 @@ import unicodedata
 
 import rclpy
 from rclpy.qos import QoSProfile, ReliabilityPolicy
-from sensor_msgs.msg import Image, PointCloud2
+from sensor_msgs.msg import CompressedImage, PointCloud2
 
 NEVER = '未收到'
 FRESH = '正常'
@@ -30,8 +30,8 @@ _BEST_EFFORT = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
 TOPICS = (
     ('/front_lidar/points', PointCloud2, _BEST_EFFORT),
     ('/rear_lidar/points', PointCloud2, _BEST_EFFORT),
-    ('/front_camera/color/image_raw', Image, _BEST_EFFORT),
-    ('/rear_camera/color/image_raw', Image, _BEST_EFFORT),
+    ('/front_camera/color/image_raw/compressed', CompressedImage, _BEST_EFFORT),
+    ('/rear_camera/color/image_raw/compressed', CompressedImage, _BEST_EFFORT),
     ('/front_camera/depth/points', PointCloud2, _BEST_EFFORT),
     ('/rear_camera/depth/points', PointCloud2, _BEST_EFFORT),
 )
@@ -58,13 +58,13 @@ def pad(text, width):
 
 
 def describe(msg):
-    """单行概要：点云给出点数与字段，图像给出分辨率与编码，同时给出 frame_id。"""
+    """单行概要：点云给出点数与字段，压缩图像给出格式与大小，同时给出 frame_id。"""
     if isinstance(msg, PointCloud2):
         fields = ','.join(field.name for field in msg.fields)
         return (f'点云 {msg.width}×{msg.height}（{msg.width * msg.height} 点）'
                 f' 字段 [{fields}] frame={msg.header.frame_id}')
-    if isinstance(msg, Image):
-        return (f'图像 {msg.width}×{msg.height} {msg.encoding}'
+    if isinstance(msg, CompressedImage):
+        return (f'压缩图像 {msg.format} {len(msg.data) / 1024:.1f} KB'
                 f' frame={msg.header.frame_id}')
     return ''
 

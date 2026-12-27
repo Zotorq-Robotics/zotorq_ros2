@@ -1,4 +1,4 @@
-// 监视 M7W 机载感知示例话题：前后雷达点云、前后相机彩色流与相机点云。
+// 监视 M7W 机载感知示例话题：前后雷达点云、前后相机彩色压缩流与相机点云。
 // 数据新旧按本机收到数据的时刻（单调时钟）判断，不比较消息时间戳与本机时间。
 // 图像与点云的 QoS 沿用驱动，示例以 best_effort、深度 1 订阅，避免积压旧帧。
 //
@@ -15,7 +15,7 @@
 #include <vector>
 
 #include <rclcpp/rclcpp.hpp>
-#include <sensor_msgs/msg/image.hpp>
+#include <sensor_msgs/msg/compressed_image.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 
 namespace
@@ -28,10 +28,10 @@ struct TopicSpec
   bool image = false;
 };
 
-std::string describe_image(const sensor_msgs::msg::Image & msg)
+std::string describe_image(const sensor_msgs::msg::CompressedImage & msg)
 {
   std::ostringstream out;
-  out << "图像 " << msg.width << "×" << msg.height << " " << msg.encoding
+  out << "压缩图像 " << msg.format << " " << msg.data.size() << " 字节"
       << " frame=" << msg.header.frame_id;
   return out.str();
 }
@@ -148,13 +148,13 @@ int main(int argc, char ** argv)
   if (side == "both" || side == "front")
   {
     specs.push_back(TopicSpec{"/front_lidar/points", false});
-    specs.push_back(TopicSpec{"/front_camera/color/image_raw", true});
+    specs.push_back(TopicSpec{"/front_camera/color/image_raw/compressed", true});
     specs.push_back(TopicSpec{"/front_camera/depth/points", false});
   }
   if (side == "both" || side == "rear")
   {
     specs.push_back(TopicSpec{"/rear_lidar/points", false});
-    specs.push_back(TopicSpec{"/rear_camera/color/image_raw", true});
+    specs.push_back(TopicSpec{"/rear_camera/color/image_raw/compressed", true});
     specs.push_back(TopicSpec{"/rear_camera/depth/points", false});
   }
 
@@ -172,9 +172,9 @@ int main(int argc, char ** argv)
   {
     if (specs[i].image)
     {
-      subscriptions.push_back(node->create_subscription<sensor_msgs::msg::Image>(
+      subscriptions.push_back(node->create_subscription<sensor_msgs::msg::CompressedImage>(
         specs[i].name, qos,
-        [&watches, i](const sensor_msgs::msg::Image::SharedPtr msg) {
+        [&watches, i](const sensor_msgs::msg::CompressedImage::SharedPtr msg) {
           watches[i].on_message(describe_image(*msg), Clock::now());
         }));
     }
