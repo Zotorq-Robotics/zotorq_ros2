@@ -69,14 +69,13 @@
 
 ## 3. 获取与编译接口包
 
-接口包 `zotorq_msgs`、`zotorq_api` 在仓库 `zotorq_ros2` 中，构建另需 `zotorq_enum_generate`。
+接口包 `zotorq_msgs`、`zotorq_api` 与构建所需的 `zotorq_enum_generate` 均在仓库 `zotorq_ros2` 中。
 
 ```bash
 sudo apt install ros-humble-ros-base ros-humble-rmw-fastrtps-cpp \
   build-essential cmake python3-colcon-common-extensions python3-rosdep
 mkdir -p ~/m7w_ws/src && cd ~/m7w_ws/src
 git clone https://github.com/Zotorq-Robotics/zotorq_ros2.git
-git clone https://github.com/Zotorq-Robotics/zotorq_enum_generate.git
 cd ~/m7w_ws
 source /opt/ros/humble/setup.bash
 rosdep install --from-paths src --ignore-src -r -y   # 首次使用 rosdep 须先 sudo rosdep init && rosdep update

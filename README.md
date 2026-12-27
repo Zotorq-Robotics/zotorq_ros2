@@ -12,6 +12,7 @@ Ubuntu 22.04、ROS 2 Humble，RMW 使用 `rmw_fastrtps_cpp`。
 |---|---|
 | `zotorq_msgs` | 状态消息、请求与应答头、电池数据来源枚举 |
 | `zotorq_api` | 服务类型 `zotorq_api/srv/Call`，运动服务的 `api_id`、错误码与步态枚举 |
+| `zotorq_enum_generate` | 由 YAML 生成 C++ 与 Python 枚举，编译上述两个包时使用 |
 | `docs` | 接入文档 |
 
 ## 文档
@@ -25,14 +26,11 @@ Ubuntu 22.04、ROS 2 Humble，RMW 使用 `rmw_fastrtps_cpp`。
 
 ## 编译
 
-构建依赖枚举生成器 [zotorq_enum_generate](https://github.com/Zotorq-Robotics/zotorq_enum_generate)。
-
 ```bash
 sudo apt install ros-humble-ros-base ros-humble-rmw-fastrtps-cpp \
   build-essential cmake python3-colcon-common-extensions python3-rosdep
 mkdir -p ~/m7w_ws/src && cd ~/m7w_ws/src
 git clone https://github.com/Zotorq-Robotics/zotorq_ros2.git
-git clone https://github.com/Zotorq-Robotics/zotorq_enum_generate.git
 cd ~/m7w_ws
 source /opt/ros/humble/setup.bash
 rosdep install --from-paths src --ignore-src -r -y   # 首次使用 rosdep 须先 sudo rosdep init && rosdep update
