@@ -1,0 +1,98 @@
+version: 1
+namespace: sport
+
+# 顶层 key 即生成的枚举名（C++ enum class / Python IntEnum）。
+# type 决定 C++ 底层整数类型与取值校验范围，支持 int8/uint8/.../int64/uint64。
+# api_id 全局唯一，按服务域划分千位段、域内每个服务占一个百位段：sport 为 2000–2499。
+api_id:
+  type: int64
+  items:
+    - name: DAMP
+      value: 2001
+      desc: 进入阻尼
+    - name: BALANCE_STAND
+      value: 2002
+      desc: 平衡站立（规划中，本期未实现）
+    - name: STOP_MOVE
+      value: 2003
+      desc: 停止运动，速度目标清零
+    - name: STAND_UP
+      value: 2004
+      desc: 站立
+    - name: STAND_DOWN
+      value: 2005
+      desc: 趴下
+    - name: RECOVERY_STAND
+      value: 2006
+      desc: 翻身恢复站立
+    - name: EULER
+      value: 2007
+      desc: 机身欧拉角控制
+    - name: MOVE
+      value: 2008
+      desc: 速度控制
+    - name: SWITCH_GAIT
+      value: 2009
+      desc: 切换腿、轮或轮腿混合运动模式
+    - name: BODY_HEIGHT
+      value: 2010
+      desc: 机身高度控制
+    - name: SPEED_LEVEL
+      value: 2011
+      desc: 设置速度档位
+    - name: GET_STATE
+      value: 2012
+      desc: 查询运控状态
+    - name: TRAJECTORY
+      value: 2013
+      desc: 轨迹跟踪
+    - name: MOVE_TO_POS
+      value: 2014
+      desc: 移动到指定位置
+    - name: SET_AUTO_RECOVERY
+      value: 2015
+      desc: 设置自动恢复开关
+    - name: ENTER_LOCOMOTION
+      value: 2016
+      desc: 由站起完成的状态进入默认运动模式
+    - name: SWITCH_POLICY
+      value: 2017
+      desc: 切换运控策略槽位，参数 policy_slot 为槽位号
+    - name: ENTER_CARRY
+      value: 2018
+      desc: 由待机进入搬运，保持进入时的腿关节位置；以 STAND_DOWN 回到待机
+
+# sport 服务专用错误码：42xx 由服务端产生。
+code:
+  type: int32
+  items:
+    - name: SERVER_TIMEOUT
+      value: 4201
+      desc: 服务端超时
+    - name: NOT_INITIALIZED
+      value: 4205
+      desc: 服务功能未初始化
+    - name: STATE_NOT_ALLOWED
+      value: 4206
+      desc: 当前状态不允许该动作
+    - name: GUARD_LIMITED
+      value: 4207
+      desc: 整机限制（电量过低等）
+    - name: CALLER_LOCKED
+      value: 4208
+      desc: 被更高优先级调用方的急停锁定（Damp 之后，直到同级或更高优先级调用方以 StandDown 或 StandUp 解除）
+
+# 运动模式：SwitchGait 的参数 {"gait_type": <整数>} 与 SportModeState.gait_type 共用此编号
+gait_type:
+  type: uint8
+  items:
+    - name: LEG
+      value: 0
+      desc: 纯腿
+    - name: WHEEL
+      value: 1
+      desc: 轮式，腿锁定姿态
+    - name: HYBRID
+      value: 2
+      desc: 轮腿混合
+

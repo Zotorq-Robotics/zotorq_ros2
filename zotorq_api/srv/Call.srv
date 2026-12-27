@@ -1,0 +1,7 @@
+zotorq_msgs/RequestHeader header
+string  parameter # JSON
+uint8[] binary
+---
+zotorq_msgs/ResponseHeader header
+string  data      # JSON
+uint8[] binary

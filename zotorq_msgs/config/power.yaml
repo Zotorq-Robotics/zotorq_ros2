@@ -1,0 +1,18 @@
+version: 1
+namespace: power
+
+# 电源相关的枚举。BmsState.bmsstate[0] 用 model 的取值填充，表示电池数据的来源：
+# 0 电源主控板（无 BMS 或临时改用主控板电压估算）、1 嘉佰达 JBD、2 心向阳自定义电池1。
+# 生成 C++ 头文件 zotorq_msgs/power.hpp，Python 模块 zotorq_msgs.power。
+model:
+  type: uint32
+  items:
+    - name: POWER_BOARD
+      value: 0
+      desc: 电源主控板（电压估算）
+    - name: JBD
+      value: 1
+      desc: 嘉佰达 JBD 电池
+    - name: XINXIANGYANG
+      value: 2
+      desc: 心向阳自定义电池1
