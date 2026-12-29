@@ -1,6 +1,6 @@
 # M7W ROS 2 SDK 高层运动指南
 
-> 运动接口文档 草案 v0.16 · 2026-12-24 · Ubuntu 22.04、ROS 2 Humble。适用于**上装板经客户网口接入本体控制主板**（1.1 节）。`/api/sport` 在主板安装该网口的隔离配置后提供；雷达与相机的接收见第 8 章。
+> 运动接口文档 草案 v0.17 · 2026-12-28 · Ubuntu 22.04、ROS 2 Humble。适用于**上装板经客户网口接入本体控制主板**（1.1 节）。`/api/sport` 在主板安装该网口的隔离配置后提供；雷达与相机的接收见第 8 章。
 
 本文说明如何经 `/api/sport` 让 M7W 起立、进入运动、行走、停车与趴下，如何判断机器人能否运动、请求为何被拒、动作是否完成，以及遥控接管与程序退出时机器人的行为。接口包的取得与编译、状态话题的订阅方法见《状态读取指南》，只用接口包编写的完整示例见第 7 章。
 
@@ -109,7 +109,7 @@ ros2 daemon stop    # 使 ros2 命令按新配置重新启动后台进程
 | 运动 | GetState、StandUp、EnterLocomotion、Move、StopMove、StandDown；低速的前进、后退、左右横移与左右转向（0.2 m/s、0.15 m/s、0.3 rad/s 以内）；第 7 章示例 | 更高速度、停车距离、默认槽位以外的策略、经本接口调用 Damp 与 EnterCarry |
 | 遥控与停止 | 接管与恢复；趴姿与站立中的急停与解除；静止站立时遥控器失联 | 行走中的急停与失联、故障进入阻尼、运动程序被强制结束 |
 | 状态 | `/lf/sportmodestate`、`/lf/lowstate`、`/imu/data` 的接收 | — |
-| 感知 | 静止状态下前后雷达点云、彩色压缩图像、原始彩色图像、内参、`/tf_static`、`/robot_description`、`/joint_states` 的接收，前后雷达与相机的对应；低速运动中（0.2 m/s、0.3 rad/s 以内）前后雷达点云、彩色压缩图像、`/joint_states` 与 `/imu/data` 的接收频率与静止时一致 | 数据延迟、点云运动畸变与图像拖影、较高速度下与长时间运行的接收、外参标定精度 |
+| 感知 | 静止状态下前后雷达点云、彩色压缩图像、原始彩色图像、内参、`/tf_static`、`/robot_description`、`/joint_states` 的接收，前后雷达与相机的对应；低速运动中（0.2 m/s、0.3 rad/s 以内）前后雷达点云、彩色压缩图像、`/joint_states` 与 `/imu/data` 的接收频率与静止时一致 | 点云的线号与逐点时间、数据延迟、点云运动畸变与图像拖影、较高速度下与长时间运行的接收、外参标定精度 |
 
 ## 2. 方法说明
 
@@ -530,13 +530,27 @@ if __name__ == '__main__':
 
 | 数据 | 内容 |
 |---|---|
-| 点云 | `sensor_msgs/msg/PointCloud2`，字段为 `x`、`y`、`z`、`intensity`（均为 float32），坐标单位 m。没有逐点时间与线号。时间戳为该帧第一个点的时刻 |
+| 点云 | `sensor_msgs/msg/PointCloud2`，字段见下表。时间戳为该帧第一个点的时刻。不含无回波的点，每帧点数不固定，`width` 为 1，`height` 为点数 |
 | 压缩图像 | `sensor_msgs/msg/CompressedImage`，数据为 JPEG，848×530，15 Hz |
 | 内参 | `sensor_msgs/msg/CameraInfo`，与彩色图像同尺寸，内参矩阵与畸变系数由相机给出 |
 
+点云的每个点占 26 字节，依次为下列字段。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `x`、`y`、`z` | float32 | 点在雷达坐标系中的坐标，单位 m |
+| `intensity` | float32 | 反射强度，0 至 255 |
+| `ring` | uint16 | 线号，即测得该点的激光通道的编号，0 至 95。0 对应的方向接近垂直于雷达 z 轴，编号越大越靠近 z 轴 |
+| `timestamp` | float64 | 该点的测量时刻，Unix 时间，单位 s，与消息时间戳使用同一时钟 |
+
+- 一帧点云的测量历时约 0.1 s。机器人移动时，建图与定位前应按 `timestamp` 补偿机器人在此期间的运动。
+- `timestamp` 由主板收到雷达数据的时刻推算，各点不严格按时间先后排列，相邻两点的时刻可能倒退约 0.5 ms。算法要求按时间排列时，应先排序。
+- 算法要求输入相对时间时，用 `timestamp` 减去消息时间戳。
+- 各字段的数据类型不同，Python 程序用 `read_points` 读取；`read_points_numpy` 要求全部字段类型相同，用于此点云时会报错。
+
 ### 8.3 示例：读取一帧并换算到机身坐标系
 
-程序订阅两台雷达与两台相机，各取一帧，打印点数与安装位置，并把图像存为当前目录下的 JPEG 文件。保存为 `sensor_check.py`，在按 1.1 节配置好的终端中运行 `python3 sensor_check.py`。
+程序订阅两台雷达与两台相机，各取一帧，打印点数、线号范围、单帧历时与安装位置，并把图像存为当前目录下的 JPEG 文件。保存为 `sensor_check.py`，在按 1.1 节配置好的终端中运行 `python3 sensor_check.py`。
 
 ```python
 import sys
@@ -595,11 +609,14 @@ def collect(node, timeout_s):
 def report(latest, buffer):
     for name in LIDARS:
         cloud = latest[f'/{name}/points']
-        points = point_cloud2.read_points_numpy(cloud, field_names=('x', 'y', 'z'))
+        points = point_cloud2.read_points(cloud)  # 各字段类型不同，不能用 read_points_numpy
+        xyz = np.stack([points['x'], points['y'], points['z']], axis=1)
+        ring, stamp = points['ring'], points['timestamp']
         tf = buffer.lookup_transform('base_link', cloud.header.frame_id, Time()).transform
         origin = np.array([tf.translation.x, tf.translation.y, tf.translation.z])
-        in_base = points @ rotation(tf.rotation).T + origin
-        print(f'{name}: {len(in_base)} 点，安装位置 {origin.round(3)}，'
+        in_base = xyz @ rotation(tf.rotation).T + origin
+        print(f'{name}: {len(in_base)} 点，线号 {ring.min()} ~ {ring.max()}，'
+              f'单帧历时 {(stamp.max() - stamp.min()) * 1000:.1f} ms，安装位置 {origin.round(3)}，'
               f'机身坐标系下 x 范围 {in_base[:, 0].min():.2f} ~ {in_base[:, 0].max():.2f} m')
     for name in CAMERAS:
         image = latest[f'/{name}/color/image_raw/compressed']
